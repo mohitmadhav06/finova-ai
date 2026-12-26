@@ -79,65 +79,93 @@ Founders and operators running internet businesses on payment gateways like Razo
 
 ## 🏗️ System Architecture
 
-GitHub renders the Mermaid diagrams below interactively — click any diagram to zoom or inspect node relationships.
+> [!TIP]
+> **Interactive Architecture Explorer:** Open [`docs/architecture.html`](docs/architecture.html) in any browser for the full interactive diagram with **zoom & pan**, **6-phase temporal flow playback** (animated data packets), **layer filters**, **click-to-inspect node cards**, **high-contrast / reduced-motion accessibility toggles**, and full **keyboard navigation**.
 
-### Application Data Flow
+### Enterprise Multi-Tier Architecture
 
 ```mermaid
-%%{init: {'flowchart': {'nodeSpacing': 48, 'rankSpacing': 56, 'padding': 18, 'curve': 'basis'}}}%%
+%%{init: {'flowchart': {'nodeSpacing': 42, 'rankSpacing': 52, 'padding': 16, 'curve': 'basis'}}}%%
 flowchart TD
-    subgraph PL["Presentation Layer"]
+    subgraph EXT["1 · External Boundary & Operator"]
         direction LR
-        UI["React 18 UI Views<br/>Command Center · AI CFO · Scenario Lab · Reports"]
-        LAYOUT["App Layout Shell<br/>Collapsible Sidebar · Global Search · Alerts"]
+        OP["Founder / Operator<br/>Approvals · Queries · What-If Sliders"]
+        WH["Razorpay Webhook Stream<br/>payment.captured · failed · refund.processed"]
     end
 
-    subgraph SL["State & Persistence Layer"]
+    subgraph UI["2 · Presentation & Application Shell (React 18 + Tailwind CSS)"]
+        direction LR
+        SHELL["App Layout Shell<br/>Collapsible Sidebar · Search"]
+        CMD["Command Center<br/>4 KPIs · Green/Red Trends"]
+        CFO_UI["AI CFO Assistant UI<br/>5-Part Briefings · Provenance"]
+        SCEN_UI["Scenario Lab & Cash<br/>What-If Sliders · Forecast Cone"]
+        REP_UI["Reports & Decks<br/>CSV · Print · Download PDF"]
+    end
+
+    subgraph STATE["3 · State Management & Event Bus (React Context API)"]
         direction LR
         AUTH["Auth Context<br/>User Session & Business Profile"]
-        FIN["Finance Context<br/>Central Ledger, KPIs, Alerts & Chat"]
-        STORE["Storage Service<br/>Browser Local Storage"]
+        FIN["Finance Context<br/>Central Ledger · KPIs · Alerts · Leakages · Chat"]
     end
 
-    subgraph EL["Deterministic Intelligence & Simulation Engines"]
+    subgraph ENG["4 · Deterministic Intelligence & Simulation Engines"]
         direction TB
-        subgraph ROW1[" "]
+        subgraph R1[" "]
             direction LR
             DEMO["Demo Data Engine<br/>90-Day INR Cash Flow & Presets"]
             RZP["Razorpay Service<br/>Fee Math: 2.0% + 18% GST"]
             LEAK["Leakage Detector<br/>UPI & Card Dropout Scanner"]
         end
-        subgraph ROW2[" "]
+        subgraph R2[" "]
             direction LR
             RISK["Risk Engine<br/>Health Score & Top Priority"]
-            FORE["Forecasting Engine<br/>Confidence Band Projections"]
-            CFO["AI CFO Engine<br/>Guardrails & Grounded Reasoning"]
+            FORE["Forecasting Engine<br/>87% Confidence Projections"]
+            CFO["AI CFO Engine<br/>Guardrails & Grounded Math"]
         end
     end
 
-    UI --> LAYOUT
-    LAYOUT --> AUTH
-    LAYOUT --> FIN
-    AUTH <--> STORE
-    FIN <--> STORE
-    FIN <--> EL
+    subgraph GOV["5 · Governance, Export & Persistence"]
+        direction LR
+        STORE["Storage Service<br/>Typed Browser Local Storage"]
+        AUDIT["Security Audit Trail<br/>Timestamped Approval Log"]
+        EXPORT["Document Exporter<br/>Board-Ready PDF · Print · CSV"]
+    end
 
-    %% Color-Coded Layer Styling (High Contrast for Light & Dark Modes)
-    classDef uiLayer fill:#1e3a8a,stroke:#60a5fa,stroke-width:2px,color:#f8fafc
-    classDef stateLayer fill:#4c1d95,stroke:#a78bfa,stroke-width:2px,color:#f8fafc
-    classDef storeLayer fill:#134e4a,stroke:#2dd4bf,stroke-width:2px,color:#f8fafc
-    classDef engineLayer fill:#065f46,stroke:#34d399,stroke-width:2px,color:#f8fafc
+    OP -->|"Interact"| CMD
+    OP -->|"Ask Question"| CFO_UI
+    WH -->|"JSON Events"| FIN
+    SHELL -->|"Session"| AUTH
+    CMD <-->|"KPIs & Trends"| FIN
+    CFO_UI <-->|"Prompt / Reply"| FIN
+    SCEN_UI <-->|"Sim Params"| FIN
+    REP_UI -->|"Generate"| EXPORT
+    AUTH <-->|"Persist"| STORE
+    FIN <-->|"Sync State"| STORE
+    FIN <-->|"Compute"| ENG
+    FIN -->|"Stamp Approval"| AUDIT
 
-    class UI,LAYOUT uiLayer
-    class AUTH,FIN stateLayer
-    class STORE storeLayer
-    class DEMO,RZP,LEAK,RISK,FORE,CFO engineLayer
+    %% Refined Fintech Palette (High Contrast in Light & Dark Modes)
+    classDef ext fill:#082f49,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
+    classDef ui fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#f8fafc
+    classDef state fill:#2e1065,stroke:#c084fc,stroke-width:2px,color:#f8fafc
+    classDef eng fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#f8fafc
+    classDef gov fill:#451a03,stroke:#fbbf24,stroke-width:2px,color:#f8fafc
+    classDef store fill:#042f2e,stroke:#2dd4bf,stroke-width:2px,color:#f8fafc
 
-    style PL fill:#eff6ff,stroke:#3b82f6,stroke-width:1.5px,color:#1e3a8a
-    style SL fill:#f5f3ff,stroke:#8b5cf6,stroke-width:1.5px,color:#4c1d95
-    style EL fill:#ecfdf5,stroke:#10b981,stroke-width:1.5px,color:#065f46
-    style ROW1 fill:transparent,stroke:transparent
-    style ROW2 fill:transparent,stroke:transparent
+    class OP,WH ext
+    class SHELL,CMD,CFO_UI,SCEN_UI ui
+    class REP_UI,AUDIT,EXPORT gov
+    class AUTH,FIN state
+    class DEMO,RZP,LEAK,RISK,FORE,CFO eng
+    class STORE store
+
+    style EXT fill:#f0f9ff,stroke:#0284c7,stroke-width:1.5px,color:#0c4a6e
+    style UI fill:#eef2ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
+    style STATE fill:#faf5ff,stroke:#7c3aed,stroke-width:1.5px,color:#4c1d95
+    style ENG fill:#ecfdf5,stroke:#059669,stroke-width:1.5px,color:#064e3b
+    style GOV fill:#f0fdfa,stroke:#0d9488,stroke-width:1.5px,color:#115e59
+    style R1 fill:transparent,stroke:transparent
+    style R2 fill:transparent,stroke:transparent
 ```
 
 ### Human-in-the-Loop Revenue Leakage Recovery
@@ -151,20 +179,20 @@ sequenceDiagram
     participant F as Founder (Operator)
     participant A as Security Audit Trail
 
-    rect rgba(59, 130, 246, 0.14)
+    rect rgba(2, 132, 199, 0.14)
         Note over W,D: Phase 1 — Detection & Alerting
         W->>L: Stream captured, failed & refunded events
         L->>L: Cluster UPI timeouts & expired invoice links
         L->>D: Surface leakage alert (₹84,000 / mo recoverable)
     end
 
-    rect rgba(16, 185, 129, 0.14)
+    rect rgba(5, 150, 105, 0.14)
         Note over D,F: Phase 2 — Human-in-the-Loop Approval
         D->>F: Present proposed WhatsApp retry recovery fix
         F->>D: Click "Approve & Apply Action"
     end
 
-    rect rgba(139, 92, 246, 0.14)
+    rect rgba(217, 119, 6, 0.14)
         Note over D,A: Phase 3 — Immutable Audit & Confirmation
         D->>A: Stamp timestamped audit entry
         D-->>F: Update status to Applied + confirmation toast

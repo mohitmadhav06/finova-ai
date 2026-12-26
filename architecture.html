@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FINOVA AI — Interactive System Architecture Explorer</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #111c33;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --grid: rgba(148, 163, 184, 0.08);
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      /* Layer palette */
+      --c-ext: #0284c7; --c-ext-bg: #082f49; --c-ext-bd: #38bdf8;
+      --c-ui: #4f46e5; --c-ui-bg: #1e1b4b; --c-ui-bd: #818cf8;
+      --c-state: #7c3aed; --c-state-bg: #2e1065; --c-state-bd: #c084fc;
+      --c-eng: #059669; --c-eng-bg: #064e3b; --c-eng-bd: #34d399;
+      --c-gov: #d97706; --c-gov-bg: #451a03; --c-gov-bd: #fbbf24;
+      --c-store: #0d9488; --c-store-bg: #042f2e; --c-store-bd: #2dd4bf;
+    }
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --grid: rgba(15, 23, 42, 0.06);
+      --shadow: 0 16px 36px rgba(15, 23, 42, 0.10);
+      --c-ext-bg: #e0f2fe; --c-ext-bd: #0284c7;
+      --c-ui-bg: #e0e7ff; --c-ui-bd: #4f46e5;
+      --c-state-bg: #f3e8ff; --c-state-bd: #7c3aed;
+      --c-eng-bg: #d1fae5; --c-eng-bd: #059669;
+      --c-gov-bg: #fef3c7; --c-gov-bd: #d97706;
+      --c-store-bg: #ccfbf1; --c-store-bd: #0d9488;
+    }
+    html.high-contrast {
+      --border: #94a3b8;
+      --border-strong: #ffffff;
+    }
+    html[data-theme="light"].high-contrast {
+      --border: #334155;
+      --border-strong: #000000;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    button:focus-visible, input:focus-visible, .node:focus-visible {
+      outline: 2px solid #fbbf24;
+      outline-offset: 2px;
+    }
+    /* Top Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 15px;
+      letter-spacing: -0.5px;
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+    .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .zoom-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; min-width: 48px; text-align: center; color: var(--muted);
+    }
+    /* Filter strip */
+    .filter-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      font-size: 12px;
+    }
+    .chips { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .chip {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border-strong); background: transparent; color: var(--muted);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .chip.selected { color: var(--text); background: var(--surface-2); border-color: var(--accent); }
+    .kbd-hint { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border-strong);
+      background: var(--surface-2); font-size: 10px; color: var(--text);
+    }
+    /* Main stage */
+    .stage-wrap { position: relative; flex: 1; display: flex; overflow: hidden; }
+    #viewport {
+      flex: 1; position: relative; overflow: hidden; cursor: grab;
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    #viewport.grabbing { cursor: grabbing; }
+    svg#arch { width: 100%; height: 100%; display: block; user-select: none; }
+    .lane-label {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      fill: var(--muted);
+    }
+    .node { cursor: pointer; transition: opacity 0.2s ease, filter 0.2s ease; }
+    .node.dim { opacity: 0.22; }
+    .node.active-phase rect.card { stroke-width: 2.8px; filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0.45)); }
+    .node .title { font-size: 13px; font-weight: 700; fill: var(--text); }
+    .node .sub { font-size: 11px; fill: var(--muted); }
+    .node .tag { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    .edge { fill: none; stroke: var(--border-strong); stroke-width: 1.8; transition: stroke 0.25s, opacity 0.25s, stroke-width 0.25s; }
+    .edge.dim { opacity: 0.16; }
+    .edge.hot { stroke-width: 2.8; }
+    .edge-label { font-size: 10.5px; fill: var(--muted); font-weight: 600; }
+    .edge-label.hot { fill: var(--text); }
+    @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+    .edge.animated { stroke-dasharray: 8 6; animation: dashFlow 0.9s linear infinite; }
+    html.reduced-motion .edge.animated { animation: none; stroke-dasharray: 6 4; }
+    html.reduced-motion .packet { display: none; }
+    /* Inspector Drawer */
+    aside#inspector {
+      width: 320px; max-width: 92vw;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 18px;
+      overflow-y: auto;
+      display: flex; flex-direction: column; gap: 12px;
+      box-shadow: var(--shadow);
+      z-index: 6;
+    }
+    aside#inspector.closed { display: none; }
+    .insp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .insp-badge {
+      display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; padding: 3px 8px; border-radius: 6px; margin-bottom: 6px;
+    }
+    .insp-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .insp-file { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .insp-sec { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+    .insp-sec h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .insp-sec p, .insp-sec li { margin: 0; font-size: 12.5px; line-height: 1.5; }
+    .insp-sec ul { margin: 0; padding-left: 16px; }
+    /* Temporal Timeline Footer */
+    footer.timeline {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex; flex-direction: column; gap: 8px;
+      z-index: 10;
+    }
+    .tl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .tl-controls { display: flex; align-items: center; gap: 6px; }
+    .tl-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+    .step-btn {
+      padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 600;
+      text-align: left; cursor: pointer; transition: all 0.15s;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .step-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+    .tl-desc { font-size: 12px; color: var(--muted); }
+    .tl-desc strong { color: var(--text); }
+    @media (max-width: 820px) {
+      .tl-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .kbd-hint { display: none; }
+      aside#inspector { position: absolute; right: 0; top: 0; bottom: 0; }
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">F</div>
+      <div>
+        <h1>FINOVA AI — System Architecture Explorer</h1>
+        <p>Interactive multi-tier architecture with temporal flow playback, zoom/pan, and accessibility controls</p>
+      </div>
+    </div>
+    <div class="toolbar" role="toolbar" aria-label="Canvas and accessibility controls">
+      <button class="btn" id="zoomOut" aria-label="Zoom out">− Zoom</button>
+      <span class="zoom-readout" id="zoomPct" aria-live="polite">100%</span>
+      <button class="btn" id="zoomIn" aria-label="Zoom in">+ Zoom</button>
+      <button class="btn" id="fitBtn" aria-label="Fit diagram to screen">Fit</button>
+      <button class="btn" id="resetBtn" aria-label="Reset zoom and position">Reset</button>
+      <button class="btn" id="contrastBtn" aria-pressed="false" aria-label="Toggle high contrast mode">Contrast</button>
+      <button class="btn" id="motionBtn" aria-pressed="false" aria-label="Toggle reduced motion">Motion</button>
+      <button class="btn" id="themeBtn" aria-label="Switch light or dark theme">Light / Dark</button>
+    </div>
+  </header>
+
+  <div class="filter-bar">
+    <div class="chips" role="group" aria-label="Filter architecture layers">
+      <button class="chip selected" data-layer="all">All Layers</button>
+      <button class="chip" data-layer="ext"><span class="dot" style="background:var(--c-ext-bd)"></span>External & Operator</button>
+      <button class="chip" data-layer="ui"><span class="dot" style="background:var(--c-ui-bd)"></span>Presentation</button>
+      <button class="chip" data-layer="state"><span class="dot" style="background:var(--c-state-bd)"></span>State Bus</button>
+      <button class="chip" data-layer="eng"><span class="dot" style="background:var(--c-eng-bd)"></span>AI & Simulation Engines</button>
+      <button class="chip" data-layer="gov"><span class="dot" style="background:var(--c-gov-bd)"></span>Governance & Reports</button>
+      <button class="chip" data-layer="store"><span class="dot" style="background:var(--c-store-bd)"></span>Persistence</button>
+    </div>
+    <div class="kbd-hint">
+      Pan: Drag / <kbd>Arrows</kbd> · Zoom: Wheel / <kbd>+</kbd><kbd>−</kbd> · Play: <kbd>Space</kbd> · Phase: <kbd>[</kbd><kbd>]</kbd>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="viewport" role="region" aria-label="Interactive architecture diagram canvas. Use arrow keys to pan, plus and minus to zoom, Tab to select nodes.">
+      <svg id="arch" viewBox="0 0 1320 760" role="img" aria-labelledby="archTitle archDesc">
+        <title id="archTitle">FINOVA AI Multi-Tier System Architecture</title>
+        <desc id="archDesc">Six-layer architecture connecting Razorpay Webhook Simulation and Founder Operator through Presentation Views, State Context Bus, Deterministic AI and Financial Engines, Governance and Audit Trail, and Local Storage Persistence.</desc>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+          </marker>
+        </defs>
+        <g id="scene">
+          <!-- Swimlane backdrops -->
+          <rect x="30" y="24" width="1260" height="96" rx="14" fill="var(--c-ext-bg)" fill-opacity="0.22" stroke="var(--c-ext-bd)" stroke-opacity="0.35" stroke-dasharray="6 5" />
+          <text x="50" y="45" class="lane-label">1 · External Boundary & Operator</text>
+
+          <rect x="30" y="140" width="1260" height="122" rx="14" fill="var(--c-ui-bg)" fill-opacity="0.24" stroke="var(--c-ui-bd)" stroke-opacity="0.35" stroke-dasharray="6 5" />
+          <text x="50" y="161" class="lane-label">2 · Presentation & Application Shell (React 18 + Tailwind CSS)</text>
+
+          <rect x="30" y="282" width="1260" height="114" rx="14" fill="var(--c-state-bg)" fill-opacity="0.24" stroke="var(--c-state-bd)" stroke-opacity="0.35" stroke-dasharray="6 5" />
+          <text x="50" y="303" class="lane-label">3 · State Management & Event Bus (React Context API)</text>
+
+          <rect x="30" y="416" width="1260" height="186" rx="14" fill="var(--c-eng-bg)" fill-opacity="0.22" stroke="var(--c-eng-bd)" stroke-opacity="0.35" stroke-dasharray="6 5" />
+          <text x="50" y="437" class="lane-label">4 · Deterministic Intelligence & Simulation Engines (TypeScript)</text>
+
+          <rect x="30" y="622" width="1260" height="112" rx="14" fill="var(--c-store-bg)" fill-opacity="0.24" stroke="var(--c-store-bd)" stroke-opacity="0.35" stroke-dasharray="6 5" />
+          <text x="50" y="643" class="lane-label">5 · Governance, Export & Client-Side Persistence</text>
+
+          <g id="edgesLayer"></g>
+          <g id="packetsLayer"></g>
+          <g id="nodesLayer"></g>
+        </g>
+      </svg>
+    </div>
+
+    <aside id="inspector" class="closed" aria-label="Selected component details">
+      <div class="insp-head">
+        <div>
+          <span class="insp-badge" id="inspBadge"></span>
+          <h2 class="insp-title" id="inspTitle"></h2>
+          <div class="insp-file" id="inspFile"></div>
+        </div>
+        <button class="btn" id="closeInsp" aria-label="Close component inspector">✕</button>
+      </div>
+      <div class="insp-sec">
+        <h4>Responsibility</h4>
+        <p id="inspDesc"></p>
+      </div>
+      <div class="insp-sec">
+        <h4>Key Capabilities & Data</h4>
+        <ul id="inspList"></ul>
+      </div>
+      <div class="insp-sec" id="inspFormulaBox">
+        <h4>Deterministic Rule / Formula</h4>
+        <p id="inspFormula" style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="timeline" aria-label="Temporal architecture data flow timeline">
+    <div class="tl-top">
+      <div class="tl-controls">
+        <button class="btn" id="prevPhase" aria-label="Previous phase">◀ Prev</button>
+        <button class="btn active" id="playBtn" aria-label="Play or pause temporal data flow">▶ Play Flow</button>
+        <button class="btn" id="nextPhase" aria-label="Next phase">Next ▶</button>
+        <button class="btn" id="speedBtn" aria-label="Cycle playback speed">1×</button>
+      </div>
+      <div class="tl-desc" id="phaseCaption" aria-live="polite"></div>
+    </div>
+    <div class="tl-steps" role="tablist" aria-label="Architecture execution phases">
+      <button class="step-btn" data-phase="0" role="tab">All Paths</button>
+      <button class="step-btn" data-phase="1" role="tab">01 · Ingest</button>
+      <button class="step-btn" data-phase="2" role="tab">02 · Reconcile</button>
+      <button class="step-btn" data-phase="3" role="tab">03 · Detect</button>
+      <button class="step-btn" data-phase="4" role="tab">04 · Reason & Sim</button>
+      <button class="step-btn" data-phase="5" role="tab">05 · Approve & Export</button>
+    </div>
+  </footer>
+
+  <div class="sr-only" id="srLive" aria-live="polite"></div>
+
+  <script>
+    const LAYERS = {
+      ext:   { label: 'External',   color: 'var(--c-ext-bd)',   bg: 'var(--c-ext-bg)' },
+      ui:    { label: 'UI Layer',   color: 'var(--c-ui-bd)',    bg: 'var(--c-ui-bg)' },
+      state: { label: 'State Bus',  color: 'var(--c-state-bd)', bg: 'var(--c-state-bg)' },
+      eng:   { label: 'Engine',     color: 'var(--c-eng-bd)',   bg: 'var(--c-eng-bg)' },
+      gov:   { label: 'Governance', color: 'var(--c-gov-bd)',   bg: 'var(--c-gov-bg)' },
+      store: { label: 'Storage',    color: 'var(--c-store-bd)', bg: 'var(--c-store-bg)' },
+    };
+
+    const NODES = [
+      // Row 1: External & Operator
+      { id: 'founder', layer: 'ext', x: 180, y: 54, w: 310, h: 56, title: 'Founder / Operator', sub: 'Approvals · Queries · What-If Sliders', file: 'Browser User Session',
+        desc: 'Interacts with the dashboard to review daily priorities, ask grounded AI CFO questions, simulate hiring/revenue changes, and explicitly approve automated fixes.',
+        items: ['Human-in-the-Loop approval gate', 'Keyboard & screen-reader accessible', 'Can switch between 5 demo scenarios'],
+        formula: 'Action executes ONLY when operator confirms approval' },
+      { id: 'webhook', layer: 'ext', x: 830, y: 54, w: 330, h: 56, title: 'Razorpay Webhook Stream', sub: 'payment.captured · failed · refund.processed', file: 'Simulated Sandbox Feed',
+        desc: 'Streams realistic Indian INR payment events into FINOVA AI without requiring live bank or gateway credentials.',
+        items: ['90+ realistic INR transactions', 'UPI, Card, NetBanking & Wallet mixes', 'T+2 clearing cycle timestamps'],
+        formula: 'sandbox.razorpay -> JSON event payload' },
+
+      // Row 2: Presentation & Shell
+      { id: 'shell', layer: 'ui', x: 58, y: 176, w: 230, h: 72, title: 'App Layout Shell', sub: 'Collapsible Sidebar · Search', file: 'src/components/layout/AppLayout.tsx',
+        desc: 'Responsive shell hosting navigation, hide/show sidebar toggle, Ctrl/Cmd+K global search, notifications, and fresh demo reset.',
+        items: ['Smooth 300ms sidebar collapse', '7D / 30D / 90D range switcher', 'Profile menu demo state reset'],
+        formula: 'viewportWidth = sidebarOpen ? calc(100% - 256px) : 100%' },
+      { id: 'cmd', layer: 'ui', x: 308, y: 176, w: 230, h: 72, title: 'Command Center', sub: '4 KPIs · Green/Red Trend Chart', file: 'src/components/dashboard/CommandCenter.tsx',
+        desc: 'Main founder cockpit presenting revenue causality ribbons, liquid balance, survival runway, leakage alert, and live activity feed.',
+        items: ['Simple / Advanced metrics toggle', 'Green ↓ Money In & Red ↑ Money Out', 'Real-time transaction activity feed'],
+        formula: 'RecentCashFlow = cashFlow.filter(!isProjected).slice(-N)' },
+      { id: 'cfoUi', layer: 'ui', x: 558, y: 176, w: 230, h: 72, title: 'AI CFO Assistant UI', sub: '5-Part Briefings · Provenance', file: 'src/components/aicfo/AiCfoView.tsx',
+        desc: 'Conversational financial workspace displaying structured answers, evidence cards, guardrail status, and explainability modal.',
+        items: ['"Why am I seeing this?" modal', 'Confidence & guardrail indicator', 'Suggested follow-up chips'],
+        formula: 'Every response attaches StructuredAiResponse provenance' },
+      { id: 'scenUi', layer: 'ui', x: 808, y: 176, w: 230, h: 72, title: 'Scenario Lab & Cash', sub: 'What-If Sliders · Forecast Cone', file: 'src/components/scenario/ScenarioLabView.tsx',
+        desc: 'Interactive sandbox for testing hiring, growth, and ad spend plus 30/90-day confidence band runway forecasts.',
+        items: ['3-way trajectory chart comparison', 'Automatic Low/Moderate/High risk badge', 'Recurring payroll schedule'],
+        formula: 'EndingCash(m) = Cash(m-1) + ProjectedInflow - Burn' },
+      { id: 'repUi', layer: 'gov', x: 1058, y: 176, w: 210, h: 72, title: 'Reports & Decks', sub: 'CSV · Print · Download PDF', file: 'src/components/reports/ReportsView.tsx',
+        desc: 'Board-ready executive briefings, P&L ledger, GST fee audit, and leakage recovery report with dedicated Print and PDF actions.',
+        items: ['Executive Briefing & P&L tables', 'GST Input Tax Credit audit', 'Separate Print / PDF / CSV triggers'],
+        formula: 'window.open -> A4 @media print stylesheet' },
+
+      // Row 3: State Bus
+      { id: 'authCtx', layer: 'state', x: 180, y: 318, w: 300, h: 64, title: 'Auth Context', sub: 'User Session & Business Profile', file: 'src/context/AuthContext.tsx',
+        desc: 'Manages active founder session, company profile (NexusFlow Technologies Pvt Ltd), safety cash threshold, and onboarding status.',
+        items: ['Company industry & model metadata', 'Fixed & variable monthly expense base', 'Safety cash reserve threshold'],
+        formula: 'Fallback to DEFAULT_USER if localStorage is empty' },
+      { id: 'finCtx', layer: 'state', x: 560, y: 318, w: 580, h: 64, title: 'Finance Context (Central Ledger & Event Bus)', sub: 'Transactions · Cash Flow · KPIs · Risk Alerts · Leakages · AI Chat History', file: 'src/context/FinanceContext.tsx',
+        desc: 'Single source of truth orchestrating all ledger mutations, scenario switches, leakage fix approvals, webhook simulation, and AI chat dispatch.',
+        items: ['Computes live KPIs via useMemo', 'Coordinates all 6 domain engines', 'Dispatches immutable audit entries'],
+        formula: 'Single reactive store synced to localStorage' },
+
+      // Row 4: Intelligence & Simulation Engines (2 rows of 3)
+      { id: 'demo', layer: 'eng', x: 100, y: 454, w: 340, h: 62, title: 'Demo Data Engine', sub: '90-Day Multi-Phase INR Cash Flow & Presets', file: 'src/services/demoData.ts',
+        desc: 'Deterministically generates 90 distinct historical days (early growth, refund dip, recovery spike) plus 30 projected days.',
+        items: ['5 switchable demo scenarios', 'Seeded pseudo-random reproducibility', 'Distinct 7D / 30D / 90D charts'],
+        formula: 'Seed(n) = fract(sin(n + 1) × 10000)' },
+      { id: 'rzp', layer: 'eng', x: 490, y: 454, w: 340, h: 62, title: 'Razorpay Service', sub: 'Credential Masking & Fee/GST Calculator', file: 'src/services/razorpayService.ts',
+        desc: 'Validates Razorpay API key format, masks secrets, and calculates exact payment gateway deductions and net settlements.',
+        items: ['2.00% base gateway fee', '18% GST (ITC claimable)', 'T+2 net settlement tracking'],
+        formula: 'Net = GMV − (GMV × 0.02 + BaseFee × 0.18)' },
+      { id: 'leak', layer: 'eng', x: 880, y: 454, w: 340, h: 62, title: 'Leakage Detector', sub: 'UPI Timeout & Expired Link Scanner', file: 'src/services/leakageDetector.ts',
+        desc: 'Scans failed payment intents, bank server timeouts, and expired invoices to quantify recoverable monthly revenue.',
+        items: ['Flags HDFC/SBI UPI timeout spikes', 'Prepares WhatsApp retry remedies', 'Tracks Detected → Applied state'],
+        formula: 'MonthlyLoss = FailedCount × AvgTicketValue' },
+      { id: 'risk', layer: 'eng', x: 100, y: 528, w: 340, h: 62, title: 'Risk Engine', sub: 'Financial Health Score & Priority Ranking', file: 'src/services/riskEngine.ts',
+        desc: 'Scores business health across runway, refund rate, and failure surges to surface the single most urgent Top Priority item.',
+        items: ['Weighted health score (0–100)', 'Deduplicates noisy alert streams', 'Ranks actions by ₹ impact'],
+        formula: 'TopPriority = argmax(severity × estimatedImpact)' },
+      { id: 'fore', layer: 'eng', x: 490, y: 528, w: 340, h: 62, title: 'Forecasting Engine', sub: '87% Confidence Cash Runway Projections', file: 'src/services/forecastingEngine.ts',
+        desc: 'Models future ending cash balance with widening upper and lower statistical confidence bounds across 30/90-day horizons.',
+        items: ['Weekend vs weekday inflow weights', 'Baseline vs What-If delta curves', 'Cash crunch early warning'],
+        formula: 'Runway = LiquidBalance ÷ MonthlyNetBurn' },
+      { id: 'cfoEng', layer: 'eng', x: 880, y: 528, w: 340, h: 62, title: 'AI CFO Engine', sub: 'Domain Guardrails & Grounded Reasoning', file: 'src/services/aiCfoEngine.ts',
+        desc: 'Deterministic reasoning engine returning 5-part CFO answers and blocking off-topic prompts with transparent provenance.',
+        items: ['Zero-hallucination ledger math', 'Blocks non-financial prompts', 'Attaches formulas & evidence cards'],
+        formula: 'Guardrail.isAllowed(prompt) -> StructuredAiResponse' },
+
+      // Row 5: Governance, Export & Persistence
+      { id: 'store', layer: 'store', x: 120, y: 658, w: 340, h: 62, title: 'Storage Service', sub: 'Typed Browser localStorage Persistence', file: 'src/services/storageService.ts',
+        desc: 'Persists transactions, alerts, chat history, credentials, and audit entries locally so state survives page reloads.',
+        items: ['Namespaced KEYS registry', 'Safe JSON serialization', '1-click clearAll() demo reset'],
+        formula: 'localStorage.clear() -> compiled demo defaults' },
+      { id: 'audit', layer: 'gov', x: 500, y: 658, w: 340, h: 62, title: 'Security Audit Trail', sub: 'Timestamped Approval & Action Log', file: 'src/components/settings/SettingsView.tsx',
+        desc: 'Records every Human-in-the-Loop leakage recovery approval, gateway credential update, and configuration change.',
+        items: ['Immutable append-only log entries', 'Operator identity & timestamp', 'Visible in Settings tab'],
+        formula: 'auditLog.unshift({ actor, action, timestamp })' },
+      { id: 'exporter', layer: 'gov', x: 880, y: 658, w: 340, h: 62, title: 'PDF / Print / CSV Exporter', sub: 'Board-Ready Document Generator', file: 'src/utils/export.ts',
+        desc: 'Builds executive A4 HTML reports with brand headers, KPI decks, P&L tables, GST audits, and RFC-4180 CSV downloads.',
+        items: ['Separate Print & Download PDF modes', 'Auto-formatted ₹ INR currency', 'Full raw transaction CSV export'],
+        formula: 'exportTransactionsToCSV() | printFinancialReport()' },
+    ];
+
+    const EDGES = [
+      { id: 'e1', from: 'founder', to: 'cmd', label: 'Interact', phases: [1, 5] },
+      { id: 'e2', from: 'founder', to: 'cfoUi', label: 'Ask CFO', phases: [4] },
+      { id: 'e3', from: 'webhook', to: 'finCtx', label: 'JSON Events', phases: [1] },
+      { id: 'e4', from: 'shell', to: 'authCtx', label: 'Session', phases: [1, 2] },
+      { id: 'e5', from: 'cmd', to: 'finCtx', label: 'KPIs & Chart', phases: [2, 3, 5] },
+      { id: 'e6', from: 'cfoUi', to: 'finCtx', label: 'Prompt / Reply', phases: [4] },
+      { id: 'e7', from: 'scenUi', to: 'finCtx', label: 'Sim Params', phases: [4] },
+      { id: 'e8', from: 'repUi', to: 'exporter', label: 'Generate', phases: [5] },
+      { id: 'e9', from: 'authCtx', to: 'store', label: 'Persist', phases: [2, 5] },
+      { id: 'e10', from: 'finCtx', to: 'demo', label: 'Seed Data', phases: [1, 2] },
+      { id: 'e11', from: 'finCtx', to: 'rzp', label: 'Fee Math', phases: [2] },
+      { id: 'e12', from: 'finCtx', to: 'leak', label: 'Scan Failures', phases: [3] },
+      { id: 'e13', from: 'finCtx', to: 'risk', label: 'Score Health', phases: [3] },
+      { id: 'e14', from: 'finCtx', to: 'fore', label: 'Project Cash', phases: [4] },
+      { id: 'e15', from: 'finCtx', to: 'cfoEng', label: 'Reason', phases: [4] },
+      { id: 'e16', from: 'finCtx', to: 'store', label: 'Sync State', phases: [2, 5] },
+      { id: 'e17', from: 'finCtx', to: 'audit', label: 'Stamp Approval', phases: [5] },
+      { id: 'e18', from: 'leak', to: 'cmd', label: 'Alert Card', phases: [3] },
+    ];
+
+    const PHASES = [
+      { id: 0, title: 'All Architecture Paths', desc: 'Click any node to inspect its source file, capabilities, and deterministic formula. Press Play to animate data flow.' },
+      { id: 1, title: '01 · Webhook Ingest', desc: 'Razorpay payment, failure, and refund events stream into Finance Context alongside seeded 90-day INR history.' },
+      { id: 2, title: '02 · Fee Reconciliation', desc: 'Razorpay Service applies 2.0% base fee + 18% GST to compute T+2 net settlements and syncs state to localStorage.' },
+      { id: 3, title: '03 · Detection & Prioritization', desc: 'Leakage Detector clusters UPI dropouts while Risk Engine scores financial health and surfaces the Top Priority card.' },
+      { id: 4, title: '04 · Reasoning & Simulation', desc: 'AI CFO Engine enforces domain guardrails and attaches provenance; Forecasting Engine models What-If cash trajectories.' },
+      { id: 5, title: '05 · Human Approval & Export', desc: 'Founder approves the recovery fix, Security Audit Trail records the action, and Reports & Decks exports PDF / Print / CSV.' },
+    ];
+
+    const nodeMap = Object.fromEntries(NODES.map(n => [n.id, n]));
+    const edgesLayer = document.getElementById('edgesLayer');
+    const nodesLayer = document.getElementById('nodesLayer');
+    const packetsLayer = document.getElementById('packetsLayer');
+    const scene = document.getElementById('scene');
+    const viewport = document.getElementById('viewport');
+    const svgNS = 'http://www.w3.org/2000/svg';
+
+    function el(tag, attrs = {}) {
+      const node = document.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    }
+
+    function anchor(n, side) {
+      if (side === 'top') return { x: n.x + n.w / 2, y: n.y };
+      if (side === 'bottom') return { x: n.x + n.w / 2, y: n.y + n.h };
+      if (side === 'left') return { x: n.x, y: n.y + n.h / 2 };
+      return { x: n.x + n.w, y: n.y + n.h / 2 };
+    }
+
+    function edgePath(e) {
+      const a = nodeMap[e.from], b = nodeMap[e.to];
+      const sameRow = Math.abs(a.y - b.y) < 30;
+      if (sameRow) {
+        const s = a.x < b.x ? anchor(a, 'right') : anchor(a, 'left');
+        const t = a.x < b.x ? anchor(b, 'left') : anchor(b, 'right');
+        const mx = (s.x + t.x) / 2;
+        return `M ${s.x} ${s.y} C ${mx} ${s.y}, ${mx} ${t.y}, ${t.x} ${t.y}`;
+      }
+      const down = a.y < b.y;
+      const s = down ? anchor(a, 'bottom') : anchor(a, 'top');
+      const t = down ? anchor(b, 'top') : anchor(b, 'bottom');
+      const dy = Math.max(36, Math.abs(t.y - s.y) * 0.5);
+      const c1y = down ? s.y + dy : s.y - dy;
+      const c2y = down ? t.y - dy : t.y + dy;
+      return `M ${s.x} ${s.y} C ${s.x} ${c1y}, ${t.x} ${c2y}, ${t.x} ${t.y}`;
+    }
+
+    // Build edges
+    const edgeEls = {};
+    const packetEls = {};
+    for (const e of EDGES) {
+      const d = edgePath(e);
+      const p = el('path', { d, class: 'edge', id: e.id, 'marker-end': 'url(#arrow)', style: `color: ${LAYERS[nodeMap[e.from].layer].color}` });
+      edgesLayer.appendChild(p);
+      edgeEls[e.id] = p;
+
+      const c = el('circle', { r: 4.5, fill: LAYERS[nodeMap[e.from].layer].color, class: 'packet', opacity: '0' });
+      const anim = el('animateMotion', { dur: '2s', repeatCount: 'indefinite', path: d });
+      c.appendChild(anim);
+      packetsLayer.appendChild(c);
+      packetEls[e.id] = { circle: c, anim };
+    }
+
+    // Build nodes
+    const nodeEls = {};
+    for (const n of NODES) {
+      const L = LAYERS[n.layer];
+      const g = el('g', {
+        class: 'node',
+        tabindex: '0',
+        role: 'button',
+        'aria-label': `${n.title}: ${n.sub}. Click to inspect.`,
+      });
+      const rect = el('rect', {
+        class: 'card', x: n.x, y: n.y, width: n.w, height: n.h, rx: 12,
+        fill: L.bg, stroke: L.color, 'stroke-width': 1.75,
+      });
+      const stripe = el('rect', {
+        x: n.x, y: n.y, width: 6, height: n.h, rx: 3, fill: L.color,
+      });
+      const tag = el('text', { x: n.x + 16, y: n.y + 17, class: 'tag', fill: L.color });
+      tag.textContent = L.label;
+      const title = el('text', { x: n.x + 16, y: n.y + 34, class: 'title' });
+      title.textContent = n.title;
+      const sub = el('text', { x: n.x + 16, y: n.y + 50, class: 'sub' });
+      sub.textContent = n.sub;
+
+      g.append(rect, stripe, tag, title, sub);
+      g.addEventListener('click', (ev) => { ev.stopPropagation(); openInspector(n); });
+      g.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openInspector(n); }
+      });
+      nodesLayer.appendChild(g);
+      nodeEls[n.id] = g;
+    }
+
+    // Inspector
+    const inspector = document.getElementById('inspector');
+    function openInspector(n) {
+      const L = LAYERS[n.layer];
+      const badge = document.getElementById('inspBadge');
+      badge.textContent = L.label;
+      badge.style.background = L.bg;
+      badge.style.color = L.color;
+      badge.style.border = `1px solid ${L.color}`;
+      document.getElementById('inspTitle').textContent = n.title;
+      document.getElementById('inspFile').textContent = n.file;
+      document.getElementById('inspDesc').textContent = n.desc;
+      document.getElementById('inspFormula').textContent = n.formula;
+      const ul = document.getElementById('inspList');
+      ul.innerHTML = '';
+      n.items.forEach(item => { const li = document.createElement('li'); li.textContent = item; ul.appendChild(li); });
+      inspector.classList.remove('closed');
+      document.getElementById('srLive').textContent = `Opened details for ${n.title}`;
+    }
+    document.getElementById('closeInsp').addEventListener('click', () => inspector.classList.add('closed'));
+
+    // Layer filtering
+    let activeLayer = 'all';
+    document.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeLayer = btn.dataset.layer;
+        document.querySelectorAll('.chip').forEach(c => c.classList.toggle('selected', c === btn));
+        applyState();
+      });
+    });
+
+    // Temporal phase playback
+    let phase = 0;
+    let playing = false;
+    let speed = 1;
+    let timer = null;
+    const speeds = [0.5, 1, 2];
+
+    function applyState() {
+      const hotNodes = new Set();
+      for (const e of EDGES) {
+        const layerMatch = activeLayer === 'all' || nodeMap[e.from].layer === activeLayer || nodeMap[e.to].layer === activeLayer;
+        const phaseMatch = phase === 0 || e.phases.includes(phase);
+        const p = edgeEls[e.id];
+        const pk = packetEls[e.id];
+        p.classList.toggle('dim', !(layerMatch && phaseMatch));
+        p.classList.toggle('hot', phase !== 0 && phaseMatch && layerMatch);
+        p.classList.toggle('animated', phase !== 0 && phaseMatch && layerMatch);
+        p.style.stroke = (phase !== 0 && phaseMatch && layerMatch) ? LAYERS[nodeMap[e.from].layer].color : '';
+        pk.circle.setAttribute('opacity', (phase !== 0 && phaseMatch && layerMatch) ? '0.95' : '0');
+        pk.anim.setAttribute('dur', `${(2.0 / speed).toFixed(2)}s`);
+        if (phaseMatch && layerMatch) { hotNodes.add(e.from); hotNodes.add(e.to); }
+      }
+      for (const n of NODES) {
+        const g = nodeEls[n.id];
+        const layerOk = activeLayer === 'all' || n.layer === activeLayer;
+        const phaseOk = phase === 0 || hotNodes.has(n.id);
+        g.classList.toggle('dim', !(layerOk && (phase === 0 || phaseOk)));
+        g.classList.toggle('active-phase', phase !== 0 && phaseOk && layerOk);
+      }
+      const info = PHASES[phase];
+      document.getElementById('phaseCaption').innerHTML = `<strong>${info.title}:</strong> ${info.desc}`;
+      document.querySelectorAll('.step-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.phase) === phase));
+      document.getElementById('srLive').textContent = `${info.title}. ${info.desc}`;
+    }
+
+    function setPhase(next) {
+      phase = (next + PHASES.length) % PHASES.length;
+      applyState();
+    }
+    document.querySelectorAll('.step-btn').forEach(b => b.addEventListener('click', () => { stopPlay(); setPhase(Number(b.dataset.phase)); }));
+    document.getElementById('prevPhase').addEventListener('click', () => { stopPlay(); setPhase(phase - 1); });
+    document.getElementById('nextPhase').addEventListener('click', () => { stopPlay(); setPhase(phase + 1); });
+
+    function startPlay() {
+      playing = true;
+      document.getElementById('playBtn').textContent = '⏸ Pause';
+      if (phase === 0) setPhase(1);
+      clearInterval(timer);
+      timer = setInterval(() => setPhase(phase === 5 ? 1 : phase + 1), Math.round(3200 / speed));
+    }
+    function stopPlay() {
+      playing = false;
+      document.getElementById('playBtn').textContent = '▶ Play Flow';
+      clearInterval(timer);
+    }
+    document.getElementById('playBtn').addEventListener('click', () => playing ? stopPlay() : startPlay());
+    document.getElementById('speedBtn').addEventListener('click', () => {
+      speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
+      document.getElementById('speedBtn').textContent = `${speed}×`;
+      if (playing) startPlay();
+      else applyState();
+    });
+
+    // Pan & Zoom
+    let scale = 1, tx = 0, ty = 0;
+    function renderTransform() {
+      scene.setAttribute('transform', `translate(${tx} ${ty}) scale(${scale})`);
+      document.getElementById('zoomPct').textContent = `${Math.round(scale * 100)}%`;
+    }
+    function zoomBy(factor, cx = 660, cy = 380) {
+      const next = Math.min(2.6, Math.max(0.45, scale * factor));
+      const r = next / scale;
+      tx = cx - (cx - tx) * r;
+      ty = cy - (cy - ty) * r;
+      scale = next;
+      renderTransform();
+    }
+    document.getElementById('zoomIn').addEventListener('click', () => zoomBy(1.18));
+    document.getElementById('zoomOut').addEventListener('click', () => zoomBy(1 / 1.18));
+    document.getElementById('resetBtn').addEventListener('click', () => { scale = 1; tx = 0; ty = 0; renderTransform(); });
+    document.getElementById('fitBtn').addEventListener('click', () => { scale = 0.96; tx = 26; ty = 14; renderTransform(); });
+
+    let dragging = false, sx = 0, sy = 0, stx = 0, sty = 0;
+    viewport.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.node')) return;
+      dragging = true; viewport.classList.add('grabbing');
+      sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = viewport.getBoundingClientRect();
+      const k = 1320 / rect.width;
+      tx = stx + (e.clientX - sx) * k;
+      ty = sty + (e.clientY - sy) * k;
+      renderTransform();
+    });
+    window.addEventListener('pointerup', () => { dragging = false; viewport.classList.remove('grabbing'); });
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1);
+    }, { passive: false });
+
+    // Accessibility toggles
+    const contrastBtn = document.getElementById('contrastBtn');
+    contrastBtn.addEventListener('click', () => {
+      const on = document.documentElement.classList.toggle('high-contrast');
+      contrastBtn.setAttribute('aria-pressed', String(on));
+      contrastBtn.classList.toggle('active', on);
+    });
+    const motionBtn = document.getElementById('motionBtn');
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) { document.documentElement.classList.add('reduced-motion'); motionBtn.classList.add('active'); motionBtn.setAttribute('aria-pressed', 'true'); }
+    motionBtn.addEventListener('click', () => {
+      const on = document.documentElement.classList.toggle('reduced-motion');
+      motionBtn.setAttribute('aria-pressed', String(on));
+      motionBtn.classList.toggle('active', on);
+    });
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+      if (e.key === '+' || e.key === '=') zoomBy(1.15);
+      else if (e.key === '-') zoomBy(1 / 1.15);
+      else if (e.key === '0') { scale = 1; tx = 0; ty = 0; renderTransform(); }
+      else if (e.key === 'ArrowLeft') { tx += 40; renderTransform(); }
+      else if (e.key === 'ArrowRight') { tx -= 40; renderTransform(); }
+      else if (e.key === 'ArrowUp') { ty += 40; renderTransform(); }
+      else if (e.key === 'ArrowDown') { ty -= 40; renderTransform(); }
+      else if (e.key === '[') { stopPlay(); setPhase(phase - 1); }
+      else if (e.key === ']') { stopPlay(); setPhase(phase + 1); }
+      else if (e.key === ' ') { e.preventDefault(); playing ? stopPlay() : startPlay(); }
+      else if (e.key === 'Escape') inspector.classList.add('closed');
+    });
+
+    applyState();
+    renderTransform();
+  </script>
+</body>
+</html>
