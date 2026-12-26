@@ -84,53 +84,91 @@ GitHub renders the Mermaid diagrams below interactively — click any diagram to
 ### Application Data Flow
 
 ```mermaid
+%%{init: {'flowchart': {'nodeSpacing': 48, 'rankSpacing': 56, 'padding': 18, 'curve': 'basis'}}}%%
 flowchart TD
-    UI["React 18 UI Layer<br/>(Command Center, AI CFO, Scenario Lab, Reports)"]
-    LAYOUT["AppLayout Shell<br/>(Collapsible Sidebar, Global Search, Notifications)"]
-    CTX_AUTH["AuthContext<br/>(User Session & Business Profile)"]
-    CTX_FIN["FinanceContext<br/>(Central Ledger, KPIs, Alerts, Chat History)"]
-    STORE["StorageService<br/>(Browser localStorage Persistence)"]
+    subgraph PL["Presentation Layer"]
+        direction LR
+        UI["React 18 UI Views<br/>Command Center · AI CFO · Scenario Lab · Reports"]
+        LAYOUT["App Layout Shell<br/>Collapsible Sidebar · Global Search · Alerts"]
+    end
 
-    subgraph ENGINES["Deterministic Intelligence & Simulation Engines"]
-        DEMO["demoData.ts<br/>(90-Day INR Cash Flow & Scenarios)"]
-        RZP["razorpayService.ts<br/>(Fee Math: 2.0% + 18% GST)"]
-        LEAK["leakageDetector.ts<br/>(UPI / Card Dropout Scanner)"]
-        RISK["riskEngine.ts<br/>(Health Score & Top Priority)"]
-        FORE["forecastingEngine.ts<br/>(Confidence Band Projections)"]
-        CFO["aiCfoEngine.ts<br/>(Guardrails & Grounded Reasoning)"]
+    subgraph SL["State & Persistence Layer"]
+        direction LR
+        AUTH["Auth Context<br/>User Session & Business Profile"]
+        FIN["Finance Context<br/>Central Ledger, KPIs, Alerts & Chat"]
+        STORE["Storage Service<br/>Browser Local Storage"]
+    end
+
+    subgraph EL["Deterministic Intelligence & Simulation Engines"]
+        direction TB
+        subgraph ROW1[" "]
+            direction LR
+            DEMO["Demo Data Engine<br/>90-Day INR Cash Flow & Presets"]
+            RZP["Razorpay Service<br/>Fee Math: 2.0% + 18% GST"]
+            LEAK["Leakage Detector<br/>UPI & Card Dropout Scanner"]
+        end
+        subgraph ROW2[" "]
+            direction LR
+            RISK["Risk Engine<br/>Health Score & Top Priority"]
+            FORE["Forecasting Engine<br/>Confidence Band Projections"]
+            CFO["AI CFO Engine<br/>Guardrails & Grounded Reasoning"]
+        end
     end
 
     UI --> LAYOUT
-    LAYOUT --> CTX_AUTH
-    LAYOUT --> CTX_FIN
-    CTX_AUTH <--> STORE
-    CTX_FIN <--> STORE
-    CTX_FIN --> ENGINES
-    DEMO --> CTX_FIN
-    RZP --> CTX_FIN
-    LEAK --> CTX_FIN
-    RISK --> CTX_FIN
-    FORE --> CTX_FIN
-    CFO --> CTX_FIN
+    LAYOUT --> AUTH
+    LAYOUT --> FIN
+    AUTH <--> STORE
+    FIN <--> STORE
+    FIN <--> EL
+
+    %% Color-Coded Layer Styling (High Contrast for Light & Dark Modes)
+    classDef uiLayer fill:#1e3a8a,stroke:#60a5fa,stroke-width:2px,color:#f8fafc
+    classDef stateLayer fill:#4c1d95,stroke:#a78bfa,stroke-width:2px,color:#f8fafc
+    classDef storeLayer fill:#134e4a,stroke:#2dd4bf,stroke-width:2px,color:#f8fafc
+    classDef engineLayer fill:#065f46,stroke:#34d399,stroke-width:2px,color:#f8fafc
+
+    class UI,LAYOUT uiLayer
+    class AUTH,FIN stateLayer
+    class STORE storeLayer
+    class DEMO,RZP,LEAK,RISK,FORE,CFO engineLayer
+
+    style PL fill:#eff6ff,stroke:#3b82f6,stroke-width:1.5px,color:#1e3a8a
+    style SL fill:#f5f3ff,stroke:#8b5cf6,stroke-width:1.5px,color:#4c1d95
+    style EL fill:#ecfdf5,stroke:#10b981,stroke-width:1.5px,color:#065f46
+    style ROW1 fill:transparent,stroke:transparent
+    style ROW2 fill:transparent,stroke:transparent
 ```
 
 ### Human-in-the-Loop Revenue Leakage Recovery
 
 ```mermaid
 sequenceDiagram
-    participant W as Razorpay Webhook Stream
-    participant L as LeakageDetector
-    participant D as Command Center / UI
+    autonumber
+    participant W as Razorpay Webhook
+    participant L as Leakage Detector
+    participant D as Command Center
     participant F as Founder (Operator)
     participant A as Security Audit Trail
 
-    W->>L: Stream captured / failed / refunded events
-    L->>L: Cluster UPI timeouts & expired invoice links
-    L->>D: Surface leakage alert (₹84,000/mo recoverable)
-    D->>F: Present proposed WhatsApp retry recovery fix
-    F->>D: Click "Approve & Apply Action"
-    D->>A: Stamp timestamped immutable audit entry
-    D-->>F: Update status to Applied + confirmation toast
+    rect rgba(59, 130, 246, 0.14)
+        Note over W,D: Phase 1 — Detection & Alerting
+        W->>L: Stream captured, failed & refunded events
+        L->>L: Cluster UPI timeouts & expired invoice links
+        L->>D: Surface leakage alert (₹84,000 / mo recoverable)
+    end
+
+    rect rgba(16, 185, 129, 0.14)
+        Note over D,F: Phase 2 — Human-in-the-Loop Approval
+        D->>F: Present proposed WhatsApp retry recovery fix
+        F->>D: Click "Approve & Apply Action"
+    end
+
+    rect rgba(139, 92, 246, 0.14)
+        Note over D,A: Phase 3 — Immutable Audit & Confirmation
+        D->>A: Stamp timestamped audit entry
+        D-->>F: Update status to Applied + confirmation toast
+    end
 ```
 
 ---
